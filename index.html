@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enlightened Booth · capture mood</title>
+<meta name="description" content="ตู้ถ่ายรูปออนไลน์ ถ่ายหรืออัปโหลด 3 รูป ใส่กรอบตั๋ว Enlightened Booth แล้วดาวน์โหลดเก็บไว้">
+<meta name="theme-color" content="#7D0C1E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Mitr:wght@400;500&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --maroon:#7D0C1E; --maroon-dk:#5A0815; --cream:#F2E8DC; --paper:#FBF6EF;
+    --ink:#3B1F17; --gold:#C9A46A; --muted:#8A6F62;
+    --radius:22px;
+    --font-th:'Mitr', 'Noto Sans Thai', 'Loma', system-ui, sans-serif;
+    --font-script:'Dancing Script', 'Brush Script MT', cursive;
+    --font-pixel:'Silkscreen', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:var(--font-th); color:var(--ink); background:var(--cream);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(125,12,30,.10) 1px, transparent 1.5px);
+    background-size:22px 22px;
+    display:flex; justify-content:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+  main{width:100%; max-width:480px; min-height:100%; padding:20px 20px calc(28px + env(safe-area-inset-bottom)); display:flex; flex-direction:column}
+  .screen{display:none; flex:1; flex-direction:column; align-items:center; gap:18px; animation:fade .35s ease}
+  .screen.active{display:flex}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+
+  /* brand */
+  .brand{text-align:center; line-height:1; margin-top:6px}
+  .brand .script{font-family:var(--font-script); color:var(--maroon); font-size:clamp(40px,12vw,54px)}
+  .brand .script small{display:block; font-size:.72em; margin-top:-4px}
+  .brand .pixel{font-family:var(--font-pixel); letter-spacing:.12em; font-size:13px; color:var(--muted); margin-top:8px}
+
+  .topbar{width:100%; display:flex; align-items:center; justify-content:space-between; min-height:40px}
+  .link{background:none; border:0; font:inherit; color:var(--maroon); font-size:16px; padding:8px 4px; cursor:pointer}
+  .step{font-family:var(--font-pixel); font-size:12px; letter-spacing:.1em; color:var(--muted)}
+
+  /* buttons */
+  .btn{
+    appearance:none; border:2px solid var(--maroon); background:var(--paper); color:var(--maroon);
+    font:500 17px/1.2 var(--font-th); padding:14px 22px; border-radius:999px; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px;
+    transition:transform .12s ease, background .2s;
+    box-shadow:0 3px 0 var(--maroon-dk);
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 1px 0 var(--maroon-dk)}
+  .btn.primary{background:var(--maroon); color:var(--cream)}
+  .btn.round{width:112px; height:112px; border-radius:50%; font-size:19px; border:4px solid var(--cream); outline:3px solid var(--maroon); box-shadow:0 6px 0 var(--maroon-dk)}
+  .btn.wide{width:100%}
+  .btn.small{min-height:40px; padding:8px 14px; font-size:14px; box-shadow:0 2px 0 var(--maroon-dk)}
+  .btn:disabled{opacity:.45; pointer-events:none}
+  .btn:focus-visible,.link:focus-visible,.seg button:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+
+  /* home */
+  .hero{width:100%; filter:drop-shadow(0 10px 14px rgba(90,8,21,.18))}
+  .hero img{width:100%; height:auto; display:block}
+  .hint{font-size:14px; color:var(--muted); text-align:center; margin:0}
+
+  /* choose */
+  .choice{width:100%; display:grid; gap:14px}
+  .choice .btn{width:100%; min-height:76px; font-size:19px; border-radius:var(--radius); flex-direction:column; gap:2px}
+  .choice .btn span{font-size:13px; font-weight:400; opacity:.8}
+  .frame-peek{width:46%; max-width:190px; transform:rotate(-3deg); filter:drop-shadow(0 8px 10px rgba(0,0,0,.18))}
+
+  /* capture */
+  .viewfinder{
+    position:relative; width:100%; aspect-ratio:485/369; border-radius:18px; overflow:hidden;
+    background:#2a1a17; border:6px solid var(--maroon); box-shadow:0 8px 0 var(--maroon-dk);
+  }
+  .viewfinder video{width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block}
+  .countdown{position:absolute; inset:0; display:grid; place-items:center; font:700 110px/1 var(--font-pixel); color:var(--cream); text-shadow:0 4px 0 var(--maroon); pointer-events:none}
+  .flash{position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none}
+  .flash.go{animation:flash .45s ease-out}
+  @keyframes flash{0%{opacity:.95}100%{opacity:0}}
+  .status{position:absolute; inset:0; display:grid; place-items:center; color:var(--cream); font-size:15px; padding:20px; text-align:center}
+  .counter{font:700 22px var(--font-pixel); color:var(--maroon); letter-spacing:.08em}
+  .thumbs{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%}
+  .thumbs .t{aspect-ratio:485/369; border-radius:10px; background:var(--paper); border:2px dashed rgba(125,12,30,.35); overflow:hidden}
+  .thumbs .t canvas{width:100%; height:100%; display:block}
+  .thumbs .t.filled{border-style:solid; border-color:var(--maroon)}
+  .error-card{width:100%; background:var(--paper); border:2px solid var(--maroon); border-radius:var(--radius); padding:18px; text-align:center; display:grid; gap:12px}
+  .error-card p{margin:0}
+
+  /* review */
+  .review{width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px; align-items:start}
+  .strip-preview{width:100%; height:auto; display:block; filter:drop-shadow(0 8px 12px rgba(0,0,0,.18))}
+  .slot-tools{display:grid; gap:10px; padding-top:14%}
+  .slot-tools .row{display:grid; justify-items:center; gap:6px; height:auto}
+  .slot-tools .row .num{font:700 12px var(--font-pixel); color:var(--muted)}
+  .notice{min-height:22px; font-size:14px; color:var(--maroon); text-align:center; margin:0}
+
+  /* printing */
+  .printer{position:relative; width:72%; max-width:280px; margin-top:8vh}
+  .printer .slotbox{position:relative; z-index:2; height:46px; border-radius:16px 16px 10px 10px; background:var(--maroon); box-shadow:0 6px 0 var(--maroon-dk)}
+  .printer .slotbox::after{content:""; position:absolute; left:12%; right:12%; bottom:10px; height:8px; border-radius:6px; background:#2b0309}
+  .printer .paper{position:relative; z-index:1; width:68%; margin:-16px auto 0; overflow:hidden; height:0; animation:print 2.4s cubic-bezier(.4,.1,.3,1) forwards}
+  .printer .paper img{width:100%; display:block}
+  @keyframes print{to{height:min(52vh,330px)}}
+  .printing-text{font:400 14px var(--font-pixel); letter-spacing:.14em; color:var(--maroon)}
+  .dots::after{content:""; animation:dots 1.2s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+  /* result */
+  .result-img{width:min(100%,340px); height:auto; filter:drop-shadow(0 10px 14px rgba(0,0,0,.22)); animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.92) rotate(-2deg)}to{transform:none}}
+  .seg{display:inline-flex; border:2px solid var(--maroon); border-radius:999px; overflow:hidden; background:var(--paper)}
+  .seg button{border:0; background:none; font:400 14px var(--font-th); padding:8px 16px; color:var(--maroon); cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--maroon); color:var(--cream)}
+  .actions{display:grid; gap:12px; width:100%; justify-items:center}
+
+  footer{margin-top:auto; padding-top:20px; text-align:center; font-size:12px; color:var(--muted)}
+  footer .pixel{font-family:var(--font-pixel); letter-spacing:.08em}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 1. Home -->
+  <section class="screen active" id="screen-home" aria-labelledby="t-home">
+    <div class="brand">
+      <div class="script" id="t-home">Enlightened<small>booth</small></div>
+      <div class="pixel">CAPTURE MOOD</div>
+    </div>
+    <div class="hero"><img src="assets/home.webp" width="1000" height="750" alt="ตู้ถ่ายรูป Enlightened Booth"></div>
+    <button class="btn round primary" id="start" type="button">เริ่ม</button>
+    <p class="hint">ถ่าย 3 รูป · ใส่กรอบตั๋ว · เก็บไว้เป็นความทรงจำ</p>
+  </section>
+
+  <!-- 2. Choose -->
+  <section class="screen" id="screen-choose" aria-label="เลือกวิธี">
+    <div class="topbar"><button class="link" data-go="home" type="button">← กลับ</button><span class="step">STEP 1/3</span></div>
+    <img class="frame-peek" src="assets/frame-01.png" alt="ตัวอย่างกรอบตั๋ว">
+    <div class="choice">
+      <button class="btn primary" id="mode-camera" type="button">📷 ถ่ายรูป<span>นับถอยหลัง 3 วินาที × 3 รูป</span></button>
+      <label class="btn" id="mode-upload" for="file-input" role="button" tabindex="0">🖼 อัปโหลดรูป<span>เลือกได้ 1–3 รูป</span></label>
+    </div>
+    <p class="notice" data-notice></p>
+  </section>
+
+  <!-- 3. Capture -->
+  <section class="screen" id="screen-capture" aria-label="ถ่ายรูป">
+    <div class="topbar"><button class="link" data-go="choose" type="button">← กลับ</button><span class="counter" id="shot-counter" aria-live="polite">1/3</span></div>
+    <div class="viewfinder" id="viewfinder">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="status" id="cam-status">กำลังเปิดกล้อง…</div>
+      <div class="countdown" id="countdown" aria-live="assertive"></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <div class="error-card" id="camera-error" hidden>
+      <p id="camera-error-text">เปิดกล้องไม่ได้</p>
+      <label class="btn primary" id="switch-upload" for="file-input" role="button" tabindex="0">🖼 อัปโหลดรูปแทน</label>
+    </div>
+    <div class="thumbs" id="thumbs"><div class="t"></div><div class="t"></div><div class="t"></div></div>
+    <button class="btn primary wide" id="shoot" type="button" disabled>เริ่มถ่าย</button>
+  </section>
+
+  <!-- 4. Review -->
+  <section class="screen" id="screen-review" aria-label="ตรวจรูป">
+    <div class="topbar"><button class="link" id="review-back" type="button">← กลับ</button><span class="step">STEP 2/3</span></div>
+    <div class="review">
+      <canvas class="strip-preview" id="review-canvas" width="600" height="978" aria-label="ตัวอย่างภาพในกรอบ"></canvas>
+      <div class="slot-tools" id="slot-tools"></div>
+    </div>
+    <p class="notice" data-notice id="notice"></p>
+    <div class="actions">
+      <button class="btn primary wide" id="confirm" type="button">🎞 พิมพ์รูป</button>
+      <label class="btn wide" id="reupload" for="file-input" role="button" tabindex="0" hidden>เลือกรูปใหม่</label>
+    </div>
+  </section>
+
+  <!-- 5. Printing -->
+  <section class="screen" id="screen-printing" aria-label="กำลังพิมพ์">
+    <div class="printer"><div class="slotbox"></div><div class="paper"><img id="print-img" alt=""></div></div>
+    <div class="printing-text">PRINTING<span class="dots"></span></div>
+  </section>
+
+  <!-- 6. Result -->
+  <section class="screen" id="screen-result" aria-label="ผลลัพธ์">
+    <div class="topbar"><span></span><span class="step">STEP 3/3</span></div>
+    <img class="result-img" id="result-img" alt="ภาพของคุณในกรอบ Enlightened Booth">
+    <div class="seg" role="group" aria-label="พื้นหลังนอกกรอบ">
+      <button id="bg-transparent" type="button" aria-pressed="true">โปร่งใส</button>
+      <button id="bg-cream" type="button" aria-pressed="false">สีครีม</button>
+    </div>
+    <div class="actions">
+      <button class="btn round primary" id="download" type="button">บันทึก</button>
+      <button class="btn small" id="restart" type="button">↺ ถ่ายใหม่</button>
+    </div>
+    <p class="hint">รูปทั้งหมดอยู่ในเครื่องของคุณเท่านั้น ไม่มีการส่งขึ้นเซิร์ฟเวอร์</p>
+  </section>
+
+  <input class="sr" type="file" id="file-input" accept="image/*" multiple>
+  <footer><span class="pixel">ENLIGHTENED BOOTH</span> · by EnlightenedEng</footer>
+</main>
+<script type="module" src="booth.js"></script>
+</body>
+</html>
